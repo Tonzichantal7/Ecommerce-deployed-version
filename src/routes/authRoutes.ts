@@ -34,7 +34,7 @@ const router = Router();
  *             name: John Doe
  *     responses:
  *       201:
- *         description: User registered successfully
+ *         description: User registered successfully (automatically assigned customer role)
  *         content:
  *           application/json:
  *             schema:
@@ -42,6 +42,13 @@ const router = Router();
  *               properties:
  *                 user:
  *                   $ref: '#/components/schemas/User'
+ *             example:
+ *               user:
+ *                 id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+ *                 email: "user@example.com"
+ *                 name: "John Doe"
+ *                 role: "customer"
+ *                 createdAt: "2026-01-15T22:00:00.000Z"
  *       400:
  *         description: Bad request
  *         content:
