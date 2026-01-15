@@ -1,14 +1,14 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import swaggerUi from 'swagger-ui-express';
-import { connectDB } from './config/db';
-import { seedAdmin } from './config/seed';
-import { swaggerSpec } from './config/swagger';
-import authRoutes from './routes/authRoutes';
-import userRoutes from './routes/userRoutes';
-import categoryRoutes from './routes/categoryRoutes';
-import productRoutes from './routes/productRoutes';
-import cartRoutes from './routes/cartRoutes';
+import { connectDB } from './src/config/db';
+import { seedAdmin } from './src/config/seed';
+import { swaggerSpec } from './src/config/swagger';
+import authRoutes from './src/routes/authRoutes';
+import userRoutes from './src/routes/userRoutes';
+import categoryRoutes from './src/routes/categoryRoutes';
+import productRoutes from './src/routes/productRoutes';
+import cartRoutes from './src/routes/cartRoutes';
 
 dotenv.config();
 
