@@ -13,6 +13,10 @@ const options: swaggerJsdoc.Options = {
         url: 'http://localhost:8090',
         description: 'Development server',
       },
+      {
+        url: 'https://ecommerce-deployed-version.onrender.com',
+        description: 'Production server',
+      },
     ],
     components: {
       securitySchemes: {
