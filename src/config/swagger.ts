@@ -7,6 +7,10 @@ const options: swaggerJsdoc.Options = {
       title: 'E-Commerce API',
       version: '1.0.0',
       description: 'REST API with authentication, RBAC, and CRUD operations for Categories, Products, and Cart',
+      contact: {
+        name: 'Chantal Uwitonze',
+        url: 'https://github.com/Tonzichantal7/Ecommerce-deployed-version',
+      },
     },
     servers: [
       {

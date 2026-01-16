@@ -11,8 +11,12 @@
     "dev": "nodemon index.ts"
   },
   "keywords": [],
-  "author": "",
+  "author": "Chantal Uwitonze",
   "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tonzichantal7/Ecommerce-deployed-version.git"
+  },
   "dependencies": {
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",

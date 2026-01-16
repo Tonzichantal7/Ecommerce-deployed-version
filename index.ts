@@ -17,6 +17,21 @@ const PORT = process.env.PORT || 8090;
 
 app.use(express.json());
 
+app.get('/', (req, res) => {
+  res.json({
+    message: 'E-Commerce API',
+    version: '1.0.0',
+    documentation: '/api-docs',
+    endpoints: {
+      auth: '/api/auth',
+      users: '/api/users',
+      categories: '/api/categories',
+      products: '/api/products',
+      cart: '/api/cart'
+    }
+  });
+});
+
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use('/api/auth', authRoutes);
