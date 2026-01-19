@@ -9,6 +9,7 @@ import userRoutes from './src/routes/userRoutes';
 import categoryRoutes from './src/routes/categoryRoutes';
 import productRoutes from './src/routes/productRoutes';
 import cartRoutes from './src/routes/cartRoutes';
+import orderRoutes, { adminRouter as orderAdminRoutes } from './src/routes/orderRoutes';
 
 dotenv.config();
 
@@ -27,7 +28,9 @@ app.get('/', (req, res) => {
       users: '/api/users',
       categories: '/api/categories',
       products: '/api/products',
-      cart: '/api/cart'
+      cart: '/api/cart',
+      orders: '/api/orders',
+      adminOrders: '/api/admin/orders'
     }
   });
 });
@@ -39,6 +42,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/admin', orderAdminRoutes);
 
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error(err.stack);

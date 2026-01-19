@@ -86,6 +86,33 @@ const options: swaggerJsdoc.Options = {
             error: { type: 'string' },
           },
         },
+        Order: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            userId: { type: 'string', format: 'uuid' },
+            items: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  productId: { type: 'string', format: 'uuid' },
+                  name: { type: 'string' },
+                  price: { type: 'number' },
+                  quantity: { type: 'number', minimum: 1 }
+                }
+              }
+            },
+            totalAmount: { type: 'number', minimum: 0 },
+            status: { 
+              type: 'string', 
+              enum: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'] 
+            },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' }
+          },
+        },
       },
     },
   },
