@@ -3,6 +3,10 @@ import jwt from 'jsonwebtoken';
 import { AuthRequest, UserRole } from '../types';
 
 export const authenticate = (req: AuthRequest, res: Response, next: NextFunction): void => {
+  // Always allow preflight requests
+  if (req.method === 'OPTIONS') {
+    return next();
+  }
   try {
     const token = req.headers.authorization?.split(' ')[1];
     
