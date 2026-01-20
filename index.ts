@@ -1,7 +1,12 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
+
+
 import express from 'express';
 import cors, { CorsOptions } from 'cors';
 import fs from 'fs';
-import dotenv from 'dotenv';
+
 import swaggerUi from 'swagger-ui-express';
 
 import { connectDB } from './src/config/db';
@@ -15,14 +20,12 @@ import productRoutes from './src/routes/productRoutes';
 import cartRoutes from './src/routes/cartRoutes';
 import orderRoutes, { adminRouter as orderAdminRoutes } from './src/routes/orderRoutes';
 
-dotenv.config();
+
 
 const app = express();
 const PORT = process.env.PORT || 8090;
 
-/* =======================
-   CORS CONFIGURATION
-======================= */
+
 const allowedOrigins = [
   'http://localhost:8090',
   'http://localhost:3000',
@@ -99,14 +102,21 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
   res.status(500).json({ error: 'Internal server error' });
 });
 
-/* =======================
-   START SERVER
-======================= */
+
 connectDB().then(async () => {
   await seedAdmin();
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
+    console.log('my email password', process.env.EMAIL_PASSWORD);
+    console.log('[MAIL DEBUG]', {
+  hasUser: !!process.env.EMAIL_USER,
+  hasPass: !!process.env.EMAIL_PASSWORD,
+  userSample: process.env.EMAIL_USER?.slice(0, 3) + '***'
+});
+    
+
+    
   });
 });
 

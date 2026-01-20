@@ -6,7 +6,13 @@ import fs from 'fs';
 import path from 'path';
 import User from '../models/User';
 import { AuthRequest, UserRole } from '../types';
-import { sendWelcomeEmail, sendPasswordResetEmail, sendPasswordChangedEmail } from '../services/emailService';
+import { 
+  sendWelcomeEmail, 
+  sendPasswordResetEmail, 
+  sendPasswordChangedEmail,
+  sendEmailLoginNotification,
+  sendProfilePictureUpdatedEmail
+} from '../services/emailService';
 
 export const register = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -67,6 +73,16 @@ export const login = async (req: AuthRequest, res: Response): Promise<void> => {
     );
 
     const { password: _, ...userWithoutPassword } = user.toObject();
+
+    // Non-blocking login notification email
+    (async () => {
+      try {
+        await sendEmailLoginNotification(user.email, user.name);
+      } catch (e) {
+        console.warn('[auth/login] failed to send login notification email', e);
+      }
+    })();
+
     res.status(200).json({ token, user: userWithoutPassword });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
@@ -143,6 +159,13 @@ export const resetPassword = async (req: AuthRequest, res: Response): Promise<vo
     user.resetTokenExpiry = undefined;
     await user.save();
 
+    // Send confirmation email that password was reset
+    try {
+      await sendPasswordChangedEmail(user.email);
+    } catch (e) {
+      console.warn('[auth/resetPassword] failed to send confirmation email', e);
+    }
+
     res.status(200).json({ message: 'Password reset successful' });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
@@ -205,6 +228,15 @@ export const uploadProfilePicture = async (req: AuthRequest, res: Response): Pro
 
     user.profilePicture = req.file.filename;
     await user.save();
+
+    // Non-blocking profile picture update email
+    (async () => {
+      try {
+        await sendProfilePictureUpdatedEmail(user.email);
+      } catch (e) {
+        console.warn('[auth/uploadProfilePicture] failed to send notification email', e);
+      }
+    })();
 
     const { password: _, ...userWithoutPassword } = user.toObject();
     res.status(200).json({ user: userWithoutPassword });

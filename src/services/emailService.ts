@@ -1,16 +1,35 @@
 import nodemailer from 'nodemailer';
 
-// Create transporter
+
+console.log('SMTP_HOST:', process.env.SMTP_HOST);
+console.log('SMTP_PORT:', process.env.SMTP_PORT);
+console.log('EMAIL_USER:', process.env.EMAIL_USER);
+console.log('EMAIL_PASSWORD set?', process.env.EMAIL_PASSWORD ? '✅' : '❌');
+
+
 const transporter = nodemailer.createTransport({
-  service: 'gmail', // or your email service
+  host: process.env.SMTP_HOST,        // smtp.gmail.com
+  port: Number(process.env.SMTP_PORT), // 587
+  secure: false,                        // STARTTLS
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD
-  }
+    pass: process.env.EMAIL_PASSWORD,  // 16-char App Password
+  },
 });
 
 // Send email function
+const isValidEmail = (email: string): boolean => {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+};
+
 export const sendEmail = async (to: string, subject: string, html: string): Promise<void> => {
+  // 1️⃣ Validate email format first
+  if (!isValidEmail(to)) {
+    console.warn('Invalid email format, skipping send:', to);
+    return;
+  }
+
   try {
     const mailOptions = {
       from: process.env.EMAIL_USER,
@@ -20,11 +39,18 @@ export const sendEmail = async (to: string, subject: string, html: string): Prom
     };
 
     await transporter.sendMail(mailOptions);
-  } catch (error) {
-    console.error('Email sending failed:', error);
-    // Do not throw error to prevent API crash
+    console.log(`[Email sent] To: ${to}, Subject: ${subject}`);
+  } catch (error: any) {
+    console.error(`[Email failed] To: ${to}, Subject: ${subject}`);
+    console.error('Error message:', error.message);
+
+    // Optional: handle specific SMTP error codes
+    if (error.responseCode === 550) {
+      console.warn('Invalid email address detected:', to);
+    }
   }
 };
+
 
 // Specific email functions
 export const sendWelcomeEmail = async (email: string, name: string): Promise<void> => {
@@ -54,6 +80,27 @@ export const sendPasswordChangedEmail = async (email: string): Promise<void> => 
     <h1>Password Changed</h1>
     <p>Your password has been changed successfully.</p>
     <p>If you did not make this change, please contact support immediately.</p>
+  `;
+  await sendEmail(email, subject, html);
+};
+
+export const sendEmailLoginNotification = async (email: string, name?: string): Promise<void> => {
+  const subject = 'New login to your account';
+  const html = `
+    <h1>Hello ${name || 'there'},</h1>
+    <p>We noticed a new login to your account. If this was you, no action is needed.</p>
+    <p>If you did not log in, please reset your password immediately.</p>
+    <p style="color:#666;font-size:12px;">Time: ${new Date().toLocaleString()}</p>
+  `;
+  await sendEmail(email, subject, html);
+};
+
+export const sendProfilePictureUpdatedEmail = async (email: string): Promise<void> => {
+  const subject = 'Profile picture updated';
+  const html = `
+    <h1>Profile Picture Updated</h1>
+    <p>Your profile picture was updated successfully.</p>
+    <p>If you did not make this change, please update your password and review account activity.</p>
   `;
   await sendEmail(email, subject, html);
 };
