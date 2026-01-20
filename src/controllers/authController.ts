@@ -2,8 +2,11 @@ import { Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
+import fs from 'fs';
+import path from 'path';
 import User from '../models/User';
 import { AuthRequest, UserRole } from '../types';
+import { sendWelcomeEmail, sendPasswordResetEmail, sendPasswordChangedEmail } from '../services/emailService';
 
 export const register = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -26,6 +29,9 @@ export const register = async (req: AuthRequest, res: Response): Promise<void> =
       name,
       role: UserRole.CUSTOMER
     });
+
+    // Send welcome email
+    await sendWelcomeEmail(email, name);
 
     const { password: _, ...userWithoutPassword } = user.toObject();
     res.status(201).json({ user: userWithoutPassword });
@@ -104,6 +110,9 @@ export const forgotPassword = async (req: AuthRequest, res: Response): Promise<v
     user.resetTokenExpiry = resetTokenExpiry;
     await user.save();
 
+    // Send password reset email
+    await sendPasswordResetEmail(email, resetToken);
+
     res.status(200).json({ message: 'Reset token generated', resetToken });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
@@ -164,7 +173,41 @@ export const changePassword = async (req: AuthRequest, res: Response): Promise<v
     user.password = newPassword;
     await user.save();
 
+    // Send password changed email
+    await sendPasswordChangedEmail(user.email);
+
     res.status(200).json({ message: 'Password changed successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const uploadProfilePicture = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const user = await User.findOne({ id: req.user!.id });
+    if (!user) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    if (!req.file) {
+      res.status(400).json({ error: 'No file uploaded' });
+      return;
+    }
+
+    // Delete old profile picture if exists
+    if (user.profilePicture) {
+      const oldPath = path.join(__dirname, '../../uploads', user.profilePicture);
+      if (fs.existsSync(oldPath)) {
+        fs.unlinkSync(oldPath);
+      }
+    }
+
+    user.profilePicture = req.file.filename;
+    await user.save();
+
+    const { password: _, ...userWithoutPassword } = user.toObject();
+    res.status(200).json({ user: userWithoutPassword });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }

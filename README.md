@@ -11,6 +11,8 @@ Node.js REST API with authentication, RBAC, and CRUD operations for Categories, 
 - Cart Management (Fully authenticated)
 - UUID for all IDs
 - Input validation (no negative prices/quantities)
+- Secure file uploads (profile pictures, product images) with 1MB limit and image-only validation
+- Email notifications (welcome, password reset/changed, order placed/status updates)
 
 ## Setup
 
@@ -25,6 +27,10 @@ PORT=8090
 MONGO_URL=mongodb://localhost:27017/E_commerce
 JWT_SECRET=your_jwt_secret_key_change_in_production
 JWT_EXPIRES_IN=7d
+
+# Email (Nodemailer)
+EMAIL_USER=your_smtp_user_or_gmail
+EMAIL_PASS=your_smtp_password_or_app_password
 ```
 
 3. Run the server:
@@ -38,6 +44,7 @@ npm run dev
 - POST /api/auth/register - Register new user
 - POST /api/auth/login - Login user
 - GET /api/auth/profile - Get user profile (Protected)
+- POST /api/auth/profile/picture - Upload profile picture (multipart/form-data, field: `file`) (Protected)
 - POST /api/auth/forgot-password - Request password reset
 - POST /api/auth/reset-password - Reset password with token
 - POST /api/auth/change-password - Change password (Protected)
@@ -62,6 +69,8 @@ npm run dev
 - POST /api/products - Create product (Admin, Vendor)
 - PUT /api/products/:id - Update product (Admin, Vendor - own products only)
 - DELETE /api/products/:id - Delete product (Admin, Vendor - own products only)
+- POST /api/products/:id/images - Upload product images (Admin, Owner Vendor) (multipart/form-data, field: `images[]`)
+- DELETE /api/products/:id/images - Delete specific product images (Admin, Owner Vendor) with body `{ "images": ["/uploads/products/filename.jpg"] }`
 
 ### Cart
 - GET /api/cart - Get user cart (Protected)
@@ -163,3 +172,19 @@ All endpoints return appropriate HTTP status codes:
 - Quantities cannot be negative
 - Cart quantities must be greater than zero
 - All IDs use UUID format
+
+## File Uploads
+
+- Static files are served from `/uploads` (e.g., `http://localhost:8090/uploads/products/<filename>`)
+- Allowed file types: images only (jpeg, jpg, png, gif)
+- Maximum file size: 1MB per file
+- On product/user deletion, related images are automatically cleaned up
+
+## Email Notifications
+
+Emails are sent for important events. Failures are logged and do not crash the API.
+- Welcome email on registration
+- Password reset email on request (contains reset token only)
+- Password changed confirmation
+- Order placed confirmation
+- Order status updates (confirmed, shipped, delivered, cancelled)

@@ -27,7 +27,22 @@ export const addToCart = async (req: AuthRequest, res: Response): Promise<void> 
       return;
     }
 
-    const product = await Product.findOne({ id: productId });
+    // Try to find product by id (UUID) or _id (MongoDB ObjectId)
+    let product;
+    try {
+      // First try as UUID
+      product = await Product.findOne({ id: productId });
+      if (!product) {
+        // If not found as UUID, try as ObjectId
+        const mongoose = require('mongoose');
+        if (mongoose.Types.ObjectId.isValid(productId)) {
+          product = await Product.findById(productId);
+        }
+      }
+    } catch (error) {
+      // If there's an error with ObjectId casting, just search by id
+      product = await Product.findOne({ id: productId });
+    }
     if (!product) {
       res.status(404).json({ error: 'Product not found' });
       return;
@@ -55,7 +70,8 @@ export const addToCart = async (req: AuthRequest, res: Response): Promise<void> 
       await cart.save();
     }
 
-    res.status(200).json({ cart });
+    res.status(200).json({
+      Message: 'Product added to cart' });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }

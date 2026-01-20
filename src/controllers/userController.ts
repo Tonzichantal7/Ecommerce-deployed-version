@@ -1,4 +1,6 @@
 import { Response } from 'express';
+import fs from 'fs';
+import path from 'path';
 import User from '../models/User';
 import { AuthRequest } from '../types';
 
@@ -53,10 +55,24 @@ export const updateUser = async (req: AuthRequest, res: Response): Promise<void>
 
 export const deleteUser = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    // Find user first to clean up related files
+    const userToDelete = await User.findOne({ id: req.params.id });
     const user = await User.findOneAndDelete({ id: req.params.id });
     if (!user) {
       res.status(404).json({ error: 'User not found' });
       return;
+    }
+
+    // Delete profile picture file if exists
+    if (userToDelete && userToDelete.profilePicture) {
+      const profilePath = path.join(__dirname, '../../uploads', userToDelete.profilePicture);
+      if (fs.existsSync(profilePath)) {
+        try {
+          fs.unlinkSync(profilePath);
+        } catch (_) {
+          // ignore cleanup errors
+        }
+      }
     }
 
     res.status(200).json({ message: 'User deleted successfully' });

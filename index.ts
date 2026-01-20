@@ -1,4 +1,4 @@
-import express from 'express';
+  import express from 'express';
 import dotenv from 'dotenv';
 import swaggerUi from 'swagger-ui-express';
 import { connectDB } from './src/config/db';
@@ -44,6 +44,9 @@ app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', orderAdminRoutes);
+
+// Serve uploaded files statically
+app.use('/uploads', express.static('uploads'));
 
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
   console.error(err.stack);

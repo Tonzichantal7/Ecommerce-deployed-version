@@ -2,7 +2,9 @@ import { Response } from 'express';
 import Order from '../models/Order';
 import Cart from '../models/Cart';
 import Product from '../models/Product';
+import User from '../models/User';
 import { AuthRequest, UserRole } from '../types';
+import { sendOrderPlacedEmail, sendOrderStatusUpdateEmail } from '../services/emailService';
 
 // Customer endpoints
 export const createOrder = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -19,7 +21,22 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
     const orderItems = [];
 
     for (const item of cart.items) {
-      const product = await Product.findOne({ id: item.productId });
+      // Try to find product by id (UUID) or _id (MongoDB ObjectId)
+      let product;
+      try {
+        // First try as UUID
+        product = await Product.findOne({ id: item.productId });
+        if (!product) {
+          // If not found as UUID, try as ObjectId
+          const mongoose = require('mongoose');
+          if (mongoose.Types.ObjectId.isValid(item.productId)) {
+            product = await Product.findById(item.productId);
+          }
+        }
+      } catch (error) {
+        // If there's an error with ObjectId casting, just search by id
+        product = await Product.findOne({ id: item.productId });
+      }
       if (!product) {
         res.status(404).json({ error: `Product ${item.productId} not found` });
         return;
@@ -59,6 +76,12 @@ export const createOrder = async (req: AuthRequest, res: Response): Promise<void
 
     // Clear cart after order
     await Cart.findOneAndDelete({ userId: req.user!.id });
+
+    // Send order confirmation email
+    const user = await User.findOne({ id: req.user!.id });
+    if (user) {
+      await sendOrderPlacedEmail(user.email, order.id, totalAmount);
+    }
 
     res.status(201).json({ order });
   } catch (error) {
@@ -165,6 +188,12 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response): Promis
     order.status = status;
     order.updatedAt = new Date();
     await order.save();
+
+    // Send order status update email
+    const user = await User.findOne({ id: order.userId });
+    if (user) {
+      await sendOrderStatusUpdateEmail(user.email, order.id, status);
+    }
 
     res.status(200).json({ order });
   } catch (error) {

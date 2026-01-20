@@ -10,6 +10,7 @@ export interface IProduct extends Document {
   inStock: boolean;
   quantity: number;
   vendorId: string;
+  images: string[];
 }
 
 const productSchema = new Schema({
@@ -20,7 +21,9 @@ const productSchema = new Schema({
   categoryId: { type: String, required: true },
   inStock: { type: Boolean, required: true },
   quantity: { type: Number, required: true, min: 0 },
-  vendorId: { type: String, required: true }
+  vendorId: { type: String, required: true },
+  images: { type: [String], default: [] }
+
 });
 
 export default mongoose.model<IProduct>('Product', productSchema);

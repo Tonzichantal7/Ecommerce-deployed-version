@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import multer from 'multer';
 
 export enum UserRole {
   ADMIN = 'admin',
@@ -12,4 +13,5 @@ export interface AuthRequest extends Request {
     email: string;
     role: UserRole;
   };
+  file?: Express.Multer.File;
 }

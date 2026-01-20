@@ -1,9 +1,19 @@
+// routes/product.ts
 import { Router } from 'express';
-import { getAllProducts, getProductById, createProduct, updateProduct, deleteProduct } from '../controllers/productController';
+import { 
+  getAllProducts, 
+  getProductById, 
+  createProduct, 
+  updateProduct, 
+  deleteProduct,
+  uploadProductImages,
+  deleteProductImages
+} from '../controllers/productController';
 import { authenticate } from '../middleware/auth';
 import { authorize } from '../middleware/rbac';
 import { validateProduct } from '../middleware/validation';
 import { UserRole } from '../types';
+import upload from '../config/multerConfig';
 
 const router = Router();
 
@@ -60,14 +70,14 @@ router.get('/:id', getProductById);
  * @swagger
  * /api/products:
  *   post:
- *     summary: Create product (Admin, Vendor)
+ *     summary: Create product with images (Admin, Vendor)
  *     tags: [Products]
  *     security:
  *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             required:
@@ -92,6 +102,11 @@ router.get('/:id', getProductById);
  *               quantity:
  *                 type: number
  *                 minimum: 0
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
  *           example:
  *             name: Laptop
  *             price: 999.99
@@ -99,6 +114,7 @@ router.get('/:id', getProductById);
  *             categoryId: category-uuid-here
  *             inStock: true
  *             quantity: 10
+ *             images: [binary_image_data]
  *     responses:
  *       201:
  *         description: Product created
@@ -118,13 +134,20 @@ router.get('/:id', getProductById);
  *       404:
  *         description: Category not found
  */
-router.post('/', authenticate, authorize(UserRole.ADMIN, UserRole.VENDOR), validateProduct, createProduct);
+router.post(
+  '/', 
+  authenticate, 
+  authorize(UserRole.ADMIN, UserRole.VENDOR), 
+  upload.array('images', 5), // Accept up to 5 images
+  validateProduct, 
+  createProduct
+);
 
 /**
  * @swagger
  * /api/products/{id}:
  *   put:
- *     summary: Update product (Admin, Owner Vendor)
+ *     summary: Update product with images (Admin, Owner Vendor)
  *     tags: [Products]
  *     security:
  *       - bearerAuth: []
@@ -137,7 +160,7 @@ router.post('/', authenticate, authorize(UserRole.ADMIN, UserRole.VENDOR), valid
  *           format: uuid
  *     requestBody:
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
  *             type: object
  *             properties:
@@ -156,6 +179,15 @@ router.post('/', authenticate, authorize(UserRole.ADMIN, UserRole.VENDOR), valid
  *               quantity:
  *                 type: number
  *                 minimum: 0
+ *               deleteImages:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
  *     responses:
  *       200:
  *         description: Product updated
@@ -169,11 +201,108 @@ router.post('/', authenticate, authorize(UserRole.ADMIN, UserRole.VENDOR), valid
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Access denied - You can only update your own products
+ *         description: Access denied
  *       404:
  *         description: Product or category not found
  */
-router.put('/:id', authenticate, authorize(UserRole.ADMIN, UserRole.VENDOR), validateProduct, updateProduct);
+router.put(
+  '/:id', 
+  authenticate, 
+  authorize(UserRole.ADMIN, UserRole.VENDOR), 
+  upload.array('images', 5),
+  validateProduct, 
+  updateProduct
+);
+
+/**
+ * @swagger
+ * /api/products/{id}/images:
+ *   post:
+ *     summary: Upload additional images for a product (Admin, Owner Vendor)
+ *     tags: [Products]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *     responses:
+ *       200:
+ *         description: Images uploaded successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Access denied
+ *       404:
+ *         description: Product not found
+ */
+router.post(
+  '/:id/images',
+  authenticate,
+  authorize(UserRole.ADMIN, UserRole.VENDOR),
+  upload.array('images', 5),
+  uploadProductImages
+);
+
+/**
+ * @swagger
+ * /api/products/{id}/images:
+ *   delete:
+ *     summary: Delete specific images from a product (Admin, Owner Vendor)
+ *     tags: [Products]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - images
+ *             properties:
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: Array of image paths to delete
+ *     responses:
+ *       200:
+ *         description: Images deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Access denied
+ *       404:
+ *         description: Product not found
+ */
+router.delete(
+  '/:id/images',
+  authenticate,
+  authorize(UserRole.ADMIN, UserRole.VENDOR),
+  deleteProductImages
+);
 
 /**
  * @swagger
@@ -203,7 +332,7 @@ router.put('/:id', authenticate, authorize(UserRole.ADMIN, UserRole.VENDOR), val
  *       401:
  *         description: Unauthorized
  *       403:
- *         description: Access denied - You can only delete your own products
+ *         description: Access denied
  *       404:
  *         description: Product not found
  */

@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { register, login, getProfile, forgotPassword, resetPassword, changePassword, logout } from '../controllers/authController';
+import { register, login, getProfile, forgotPassword, resetPassword, changePassword, logout, uploadProfilePicture } from '../controllers/authController';
 import { authenticate } from '../middleware/auth';
+import upload from '../middleware/upload';
 
 const router = Router();
 
@@ -147,6 +148,50 @@ router.post('/login', login);
  *               $ref: '#/components/schemas/Error'
  */
 router.get('/profile', authenticate, getProfile);
+
+/**
+ * @swagger
+ * /api/auth/profile/picture:
+ *   post:
+ *     summary: Upload profile picture
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *                 description: Image file (JPEG, PNG, GIF) max 1MB
+ *     responses:
+ *       200:
+ *         description: Profile picture uploaded successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Bad request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post('/profile/picture', authenticate, upload.single('file'), uploadProfilePicture);
 
 /**
  * @swagger
