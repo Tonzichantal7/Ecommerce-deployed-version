@@ -16,19 +16,21 @@ export interface IUser extends Document {
 }
 
 const userSchema = new Schema({
-  id: { type: String, default: () => uuidv4(), unique: true },
-  email: { type: String, required: true, unique: true },
+  id: { type: String, default: () => uuidv4(), unique: true, index: true },
+  email: { type: String, required: true, unique: true, index: true },
   password: { type: String, required: true },
-  name: { type: String, required: true },
-  role: { type: String, enum: Object.values(UserRole), default: UserRole.CUSTOMER },
+  name: { type: String, required: true, index: true },
+  role: { type: String, enum: Object.values(UserRole), default: UserRole.CUSTOMER, index: true },
+  profilePicture: String,
   resetToken: String,
   resetTokenExpiry: Date,
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now, index: true }
 });
+
+userSchema.index({ name: 'text', email: 'text' });
 
 userSchema.pre('save', async function() {
   if (!this.isModified('password')) return;
-  
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });

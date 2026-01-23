@@ -3,11 +3,30 @@ import fs from 'fs';
 import path from 'path';
 import User from '../models/User';
 import { AuthRequest } from '../types';
+import { parsePagination, createPaginationResponse, parseSortOption } from '../utils/paginationUtils';
+import { deleteFileIfExists } from '../utils/fileUtils';
 
 export const getAllUsers = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const users = await User.find().select('-password');
-    res.status(200).json({ users });
+    const { page, limit, sort, search } = req.query;
+    const pageVal = page as string | number | undefined;
+    const limitVal = limit as string | number | undefined;
+
+    const filter: any = {};
+    if (search) filter.$text = { $search: search as string };
+
+    const { page: pageNum, limit: limitNum, skip } = parsePagination({ page: pageVal, limit: limitVal });
+    const sortOption = parseSortOption(sort as string);
+    
+    const [users, total] = await Promise.all([
+      User.find(filter).select('-password').sort(sortOption).skip(skip).limit(limitNum),
+      User.countDocuments(filter)
+    ]);
+    
+    res.status(200).json({ 
+      users,
+      pagination: createPaginationResponse(pageNum, limitNum, total)
+    });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
@@ -55,7 +74,6 @@ export const updateUser = async (req: AuthRequest, res: Response): Promise<void>
 
 export const deleteUser = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    // Find user first to clean up related files
     const userToDelete = await User.findOne({ id: req.params.id });
     const user = await User.findOneAndDelete({ id: req.params.id });
     if (!user) {
@@ -64,15 +82,9 @@ export const deleteUser = async (req: AuthRequest, res: Response): Promise<void>
     }
 
     // Delete profile picture file if exists
-    if (userToDelete && userToDelete.profilePicture) {
+    if (userToDelete?.profilePicture) {
       const profilePath = path.join(__dirname, '../../uploads', userToDelete.profilePicture);
-      if (fs.existsSync(profilePath)) {
-        try {
-          fs.unlinkSync(profilePath);
-        } catch (_) {
-          // ignore cleanup errors
-        }
-      }
+      deleteFileIfExists(profilePath);
     }
 
     res.status(200).json({ message: 'User deleted successfully' });

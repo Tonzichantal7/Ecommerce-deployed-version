@@ -5,11 +5,41 @@ import path from 'path';
 import Product from '../models/Product';
 import Category from '../models/Category';
 import { AuthRequest, UserRole } from '../types';
+import mongoose from 'mongoose';
+import { parsePagination, createPaginationResponse, parseSortOption } from '../utils/paginationUtils';
+import { cleanupUploadedFiles, deleteFileIfExists } from '../utils/fileUtils';
 
 export const getAllProducts = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const products = await Product.find();
-    res.status(200).json({ products });
+    const { page, limit, category, minPrice, maxPrice, inStock, sort, search } = req.query;
+    
+    const filter: any = {};
+    
+    // Filtering
+    if (category) filter.categoryId = category;
+    if (minPrice || maxPrice) {
+      filter.price = {};
+      if (minPrice) filter.price.$gte = Number(minPrice);
+      if (maxPrice) filter.price.$lte = Number(maxPrice);
+    }
+    if (inStock !== undefined) filter.inStock = inStock === 'true';
+    if (search) filter.$text = { $search: search as string };
+    
+    const { page: pageNum, limit: limitNum, skip } = parsePagination({ 
+      page: page as string | number, 
+      limit: limit as string | number 
+    });
+    const sortOption = parseSortOption(sort as string);
+    
+    const [products, total] = await Promise.all([
+      Product.find(filter).sort(sortOption).skip(skip).limit(limitNum),
+      Product.countDocuments(filter)
+    ]);
+    
+    res.status(200).json({ 
+      products,
+      pagination: createPaginationResponse(pageNum, limitNum, total)
+    });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }
@@ -34,26 +64,14 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
     const { name, price, description, categoryId, inStock, quantity } = req.body;
 
     if (!name || price === undefined || !categoryId || inStock === undefined || quantity === undefined) {
-      // If there are uploaded files but validation fails, delete them
-      if (req.files && Array.isArray(req.files)) {
-        req.files.forEach((file: Express.Multer.File) => {
-          fs.unlinkSync(file.path);
-        });
-      }
-      
+      cleanupUploadedFiles(req.files as Express.Multer.File[]);
       res.status(400).json({ error: 'Name, price, categoryId, inStock, and quantity are required' });
       return;
     }
 
     const category = await Category.findOne({ id: categoryId });
     if (!category) {
-      // Delete uploaded files if category not found
-      if (req.files && Array.isArray(req.files)) {
-        req.files.forEach((file: Express.Multer.File) => {
-          fs.unlinkSync(file.path);
-        });
-      }
-      
+      cleanupUploadedFiles(req.files as Express.Multer.File[]);
       res.status(404).json({ error: 'Category not found' });
       return;
     }
@@ -62,7 +80,6 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
     const images: string[] = [];
     if (req.files && Array.isArray(req.files)) {
       req.files.forEach((file: Express.Multer.File) => {
-        // Convert to relative path for frontend access
         const relativePath = `/uploads/products/${path.basename(file.filename)}`;
         images.push(relativePath);
       });
@@ -81,15 +98,7 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
 
     res.status(201).json({ product });
   } catch (error) {
-    // Clean up uploaded files on error
-    if (req.files && Array.isArray(req.files)) {
-      req.files.forEach((file: Express.Multer.File) => {
-        if (fs.existsSync(file.path)) {
-          fs.unlinkSync(file.path);
-        }
-      });
-    }
-    
+    cleanupUploadedFiles(req.files as Express.Multer.File[]);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
@@ -330,6 +339,101 @@ export const deleteProductImages = async (req: AuthRequest, res: Response): Prom
       message: 'Images deleted successfully',
       product: updatedProduct 
     });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// Aggregation endpoints
+export const getProductStats = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const stats = await Product.aggregate([
+      {
+        $group: {
+          _id: '$categoryId',
+          totalProducts: { $sum: 1 },
+          avgPrice: { $avg: '$price' },
+          minPrice: { $min: '$price' },
+          maxPrice: { $max: '$price' },
+          totalStock: { $sum: '$quantity' }
+        }
+      },
+      {
+        $lookup: {
+          from: 'categories',
+          localField: '_id',
+          foreignField: 'id',
+          as: 'category'
+        }
+      },
+      {
+        $project: {
+          categoryId: '$_id',
+          categoryName: { $arrayElemAt: ['$category.name', 0] },
+          totalProducts: 1,
+          avgPrice: { $round: ['$avgPrice', 2] },
+          minPrice: 1,
+          maxPrice: 1,
+          totalStock: 1
+        }
+      }
+    ]);
+    
+    res.status(200).json({ stats });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const getTopProducts = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { limit = 10, sortBy = 'price' } = req.query;
+    
+    const sortOption = sortBy === 'rating' ? { averageRating: -1 } : { price: -1 };
+    
+    const products = await Product.find({ inStock: true })
+      .sort(sortOption as any)
+      .limit(Number(limit));
+    
+    res.status(200).json({ products });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const getLowStockProducts = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { threshold = 10 } = req.query;
+    
+    const products = await Product.find({
+      quantity: { $lte: Number(threshold) },
+      inStock: true
+    }).sort({ quantity: 1 });
+    
+    res.status(200).json({ products });
+  } catch (error) {
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+export const getPriceDistribution = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const distribution = await Product.aggregate([
+      {
+        $bucket: {
+          groupBy: '$price',
+          boundaries: [0, 50, 100, 250, 500, 1000, Infinity],
+          default: 'Other',
+          output: {
+            count: { $sum: 1 },
+            avgPrice: { $avg: '$price' },
+            products: { $push: { name: '$name', price: '$price' } }
+          }
+        }
+      }
+    ]);
+    
+    res.status(200).json({ distribution });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }

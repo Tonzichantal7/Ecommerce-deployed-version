@@ -28,17 +28,21 @@ const orderItemSchema = new Schema({
 }, { _id: false });
 
 const orderSchema = new Schema({
-  id: { type: String, default: () => uuidv4(), unique: true },
-  userId: { type: String, required: true },
+  id: { type: String, default: () => uuidv4(), unique: true, index: true },
+  userId: { type: String, required: true, index: true },
   items: [orderItemSchema],
   totalAmount: { type: Number, required: true, min: 0 },
   status: { 
     type: String, 
     enum: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'],
-    default: 'pending'
+    default: 'pending',
+    index: true
   },
-  createdAt: { type: Date, default: Date.now },
+  createdAt: { type: Date, default: Date.now, index: true },
   updatedAt: { type: Date, default: Date.now }
 });
+
+orderSchema.index({ userId: 1, createdAt: -1 });
+orderSchema.index({ status: 1, createdAt: -1 });
 
 export default mongoose.model<IOrder>('Order', orderSchema);

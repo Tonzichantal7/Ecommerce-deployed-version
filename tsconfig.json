@@ -1,18 +1,28 @@
 {
   "compilerOptions": {
-    "rootDir": "./",
-    "outDir": "./dist",
+    "target": "es2020",
     "module": "commonjs",
     "moduleResolution": "node",
-    "target": "es2020",
-    "types": ["node"],
-    "strict": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "strictNullChecks": true,
     "skipLibCheck": true,
+    "incremental": true,
+    "rootDir": "./",
+    "outDir": "./dist",
     "sourceMap": true,
     "declaration": true,
-    "declarationMap": true
+    "declarationMap": true,
+    "resolveJsonModule": true,
+    "types": ["node","dotenv"],
+
+    
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
   },
-  "include": ["index.ts", "src/**/*"]
+  "include": ["index.ts", "src/**/*", "**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

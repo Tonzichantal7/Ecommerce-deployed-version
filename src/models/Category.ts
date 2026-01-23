@@ -8,9 +8,11 @@ export interface ICategory extends Document {
 }
 
 const categorySchema = new Schema({
-  id: { type: String, default: () => uuidv4(), unique: true },
-  name: { type: String, required: true },
+  id: { type: String, default: () => uuidv4(), unique: true, index: true },
+  name: { type: String, required: true, index: true },
   description: String
 });
+
+categorySchema.index({ name: 'text' });
 
 export default mongoose.model<ICategory>('Category', categorySchema);

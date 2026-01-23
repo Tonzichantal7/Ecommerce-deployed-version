@@ -7,7 +7,11 @@ import {
   updateProduct, 
   deleteProduct,
   uploadProductImages,
-  deleteProductImages
+  deleteProductImages,
+  getProductStats,
+  getTopProducts,
+  getLowStockProducts,
+  getPriceDistribution
 } from '../controllers/productController';
 import { authenticate } from '../middleware/auth';
 import { authorize } from '../middleware/rbac';
@@ -37,6 +41,12 @@ const router = Router();
  *                     $ref: '#/components/schemas/Product'
  */
 router.get('/', getAllProducts);
+
+// Aggregation endpoints - MUST be before /:id route
+router.get('/stats/overview', getProductStats);
+router.get('/stats/top', getTopProducts);
+router.get('/stats/low-stock', getLowStockProducts);
+router.get('/stats/price-distribution', getPriceDistribution);
 
 /**
  * @swagger
