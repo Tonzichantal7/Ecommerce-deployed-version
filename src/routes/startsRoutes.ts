@@ -6,7 +6,7 @@ import {
   getPriceDistribution,
   searchProducts,
   getAllProductsAdvanced
-} from '../controllers/statsController';
+} from '../controllers/startsController';
 
 const router = Router();
 

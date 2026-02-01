@@ -61,7 +61,7 @@ export const getPriceDistribution = async (req: AuthRequest, res: Response): Pro
           groupBy: '$price',
           boundaries: [0, 50, 100, 250, 500, 1000, Infinity],
           default: 'Other',
-          count: { $sum: 1 }
+          output: { count: { $sum: 1 } }
         }
       }
     ]);

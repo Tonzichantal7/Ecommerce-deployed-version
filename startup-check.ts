@@ -48,7 +48,7 @@ async function checkConfiguration() {
   // 3. SMTP Configuration Check
   console.log('\n=== 3. SMTP Configuration ===');
   try {
-    const transporter = nodemailer.createTransporter({
+    const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT),
       secure: false,

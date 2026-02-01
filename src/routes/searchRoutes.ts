@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { searchProducts, getAllProductsAdvanced } from '../controllers/statsController';
+import { searchProducts, getAllProductsAdvanced } from '../controllers/startsController';
 
 const router = Router();
 
