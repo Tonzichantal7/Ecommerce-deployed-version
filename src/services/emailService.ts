@@ -24,7 +24,7 @@ const isValidEmail = (email: string): boolean => {
 };
 
 export const sendEmail = async (to: string, subject: string, html: string): Promise<void> => {
-  // 1️⃣ Validate email format first
+  // Validate email format first
   if (!isValidEmail(to)) {
     console.warn('Invalid email format, skipping send:', to);
     return;
@@ -32,21 +32,30 @@ export const sendEmail = async (to: string, subject: string, html: string): Prom
 
   try {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: `"E-Shop" <${process.env.EMAIL_USER}>`,
       to,
       subject,
       html
     };
 
-    await transporter.sendMail(mailOptions);
-    console.log(`[Email sent] To: ${to}, Subject: ${subject}`);
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`[Email sent] To: ${to}, Subject: ${subject}, MessageId: ${info.messageId}`);
   } catch (error: any) {
     console.error(`[Email failed] To: ${to}, Subject: ${subject}`);
-    console.error('Error message:', error.message);
+    console.error('Error details:', error.message);
 
-    // Optional: handle specific SMTP error codes
+    // Handle specific SMTP error codes
     if (error.responseCode === 550) {
       console.warn('Invalid email address detected:', to);
+    } else if (error.code === 'EAUTH') {
+      console.error('SMTP Authentication failed. Check EMAIL_USER and EMAIL_PASSWORD.');
+    } else if (error.code === 'ECONNECTION') {
+      console.error('SMTP Connection failed. Check SMTP_HOST and SMTP_PORT.');
+    }
+    
+    // Re-throw for critical registration emails
+    if (subject.includes('Welcome')) {
+      throw error;
     }
   }
 };
@@ -54,11 +63,42 @@ export const sendEmail = async (to: string, subject: string, html: string): Prom
 
 // Specific email functions
 export const sendWelcomeEmail = async (email: string, name: string): Promise<void> => {
-  const subject = 'Welcome to Our Ecommerce Platform!';
+  const subject = 'Welcome to E-Shop - Registration Successful!';
   const html = `
-    <h1>Welcome ${name}!</h1>
-    <p>Thank you for registering with us. Your account has been created successfully.</p>
-    <p>Start shopping now!</p>
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: #007bff; color: white; padding: 20px; text-align: center; }
+            .content { padding: 20px; background: #f9f9f9; }
+            .footer { text-align: center; padding: 10px; font-size: 12px; color: #666; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>Welcome to E-Shop!</h1>
+            </div>
+            <div class="content">
+                <h2>Hello ${name}!</h2>
+                <p>Thank you for registering with E-Shop. Your account has been created successfully.</p>
+                <p>You can now:</p>
+                <ul>
+                    <li>Browse our extensive product catalog</li>
+                    <li>Add items to your cart</li>
+                    <li>Place orders securely</li>
+                    <li>Track your order status</li>
+                </ul>
+                <p>Start shopping now and discover amazing deals!</p>
+            </div>
+            <div class="footer">
+                <p>Thank you for choosing E-Shop!</p>
+            </div>
+        </div>
+    </body>
+    </html>
   `;
   await sendEmail(email, subject, html);
 };

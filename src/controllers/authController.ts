@@ -25,7 +25,7 @@ export const register = async (req: AuthRequest, res: Response): Promise<void> =
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      res.status(409).json({ error: 'User already exists' });
+      res.status(409).json({ error: 'An account with this email already exists. Please use a different email or try logging in.' });
       return;
     }
 
@@ -40,9 +40,28 @@ export const register = async (req: AuthRequest, res: Response): Promise<void> =
     await sendWelcomeEmail(email, name);
 
     const { password: _, ...userWithoutPassword } = user.toObject();
-    res.status(201).json({ user: userWithoutPassword });
-  } catch (error) {
-    res.status(500).json({ error: 'Internal server error' });
+    
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      throw new Error('JWT_SECRET is not configured');
+    }
+
+    // Generate token for registration
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      jwtSecret,
+      { expiresIn: '7d' }
+    );
+    
+    res.status(201).json({ 
+      success: true, 
+      user: userWithoutPassword, 
+      token,
+      message: 'Registration successful'
+    });
+  } catch (error: any) {
+    console.error('[auth/register] Error:', error.message);
+    res.status(500).json({ error: 'Registration failed. Please try again.' });
   }
 };
 
@@ -57,24 +76,30 @@ export const login = async (req: AuthRequest, res: Response): Promise<void> => {
 
     const user = await User.findOne({ email });
     if (!user) {
-      res.status(401).json({ error: 'Invalid credentials' });
+      res.status(401).json({ error: 'No account found with this email. Please register first or check your email address.' });
       return;
     }
 
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
-      res.status(401).json({ error: 'Invalid credentials' });
+      res.status(401).json({ error: 'Incorrect password. Please check your password and try again.' });
       return;
+    }
+
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      throw new Error('JWT_SECRET is not configured');
     }
 
     const token = jwt.sign(
       { id: user.id, email: user.email, role: user.role },
-      process.env.JWT_SECRET as string
+      jwtSecret,
+      { expiresIn: '7d' }
     );
 
     const { password: _, ...userWithoutPassword } = user.toObject();
 
-    // Non-blocking login notification email
+    // Send login notification email (non-blocking)
     (async () => {
       try {
         await sendEmailLoginNotification(user.email, user.name);
@@ -83,9 +108,15 @@ export const login = async (req: AuthRequest, res: Response): Promise<void> => {
       }
     })();
 
-    res.status(200).json({ token, user: userWithoutPassword });
-  } catch (error) {
-    res.status(500).json({ error: 'Internal server error' });
+    res.status(200).json({ 
+      success: true, 
+      token, 
+      user: userWithoutPassword,
+      message: 'Login successful'
+    });
+  } catch (error: any) {
+    console.error('[auth/login] Error:', error.message);
+    res.status(500).json({ error: 'Login failed. Please try again.' });
   }
 };
 

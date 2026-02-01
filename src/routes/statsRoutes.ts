@@ -6,7 +6,9 @@ import {
   getProductStats,
   getTopProducts,
   getLowStockProducts,
-  getPriceDistribution
+  getPriceDistribution,
+  getRevenueByDay,
+  getOrdersSummary
 } from '../controllers/statsController';
 
 const router = Router();
@@ -18,5 +20,7 @@ router.get('/products/price-distribution', getPriceDistribution);
 
 // Protected stats endpoints
 router.get('/products/low-stock', authenticate, authorize(UserRole.ADMIN, UserRole.VENDOR), getLowStockProducts);
+router.get('/revenue/daily', authenticate, authorize(UserRole.ADMIN), getRevenueByDay);
+router.get('/orders-summary', authenticate, authorize(UserRole.ADMIN), getOrdersSummary);
 
 export default router;

@@ -14,7 +14,7 @@ const options: swaggerJsdoc.Options = {
     },
     servers: [
       {
-        url: 'http://localhost:8090',
+        url: 'http://localhost:8080',
         description: 'Development server',
       },
       {

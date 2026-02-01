@@ -48,6 +48,9 @@ router.get('/stats/top', getTopProducts);
 router.get('/stats/low-stock', getLowStockProducts);
 router.get('/stats/price-distribution', getPriceDistribution);
 
+// Category filter route - MUST be before /:id route
+router.get('/category/:categoryId', getAllProducts);
+
 /**
  * @swagger
  * /api/products/{id}:

@@ -12,7 +12,22 @@ export const getCart = async (req: AuthRequest, res: Response): Promise<void> =>
       return;
     }
 
-    res.status(200).json({ cart });
+    // Populate cart items with product details
+    const populatedItems = await Promise.all(
+      cart.items.map(async (item) => {
+        const product = await Product.findOne({ id: item.productId });
+        return {
+          id: item.id,
+          productId: item.productId,
+          name: product?.name || 'Unknown Product',
+          price: item.price,
+          image: product?.images?.[0] || '',
+          quantity: item.quantity
+        };
+      })
+    );
+
+    res.status(200).json({ cart: { ...cart.toObject(), items: populatedItems } });
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' });
   }

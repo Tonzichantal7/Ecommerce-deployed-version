@@ -41,32 +41,26 @@ const getUsersFromEnv = () => {
 
 export const seedUsers = async (): Promise<void> => {
   try {
-    const count = await User.countDocuments();
-    if (count > 0) {
-      console.log('⏭️  Users already exist, skipping...');
-      return;
-    }
-
+    console.log('🌱 Seeding users...');
+    
     const users = getUsersFromEnv();
 
-    // Hash passwords before creating users
-    const hashedUsers = await Promise.all(
-      users.map(async (user) => {
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(user.password, salt);
-        return {
-          ...user,
-          password: hashedPassword,
-          isVerified: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        };
-      })
-    );
-
-    const createdUsers = await User.insertMany(hashedUsers);
+    // Create users one by one to trigger pre-save hooks
+    const createdUsers = [];
+    for (const userData of users) {
+      const user = new User({
+        ...userData,
+        isVerified: true,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      });
+      await user.save();
+      createdUsers.push(user);
+    }
+    
     console.log(`✅ ${createdUsers.length} users seeded successfully`);
     console.log('Admin email:', process.env.ADMIN_EMAIL || 'admin@example.com');
+    console.log('Test login with: customer1@example.com / customer123');
     
   } catch (error) {
     console.error('❌ Error seeding users:', error);

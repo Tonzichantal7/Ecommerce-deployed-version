@@ -13,6 +13,7 @@ export interface IProduct extends Document {
   images: string[];
   averageRating?: number;
   reviewCount?: number;
+  isFeatured?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -29,6 +30,7 @@ const productSchema = new Schema({
   images: { type: [String], default: [] },
   averageRating: { type: Number, default: 0 },
   reviewCount: { type: Number, default: 0 },
+  isFeatured: { type: Boolean, default: false, index: true },
   createdAt: { type: Date, default: Date.now, index: true },
   updatedAt: { type: Date, default: Date.now }
 });

@@ -11,18 +11,20 @@ import { cleanupUploadedFiles, deleteFileIfExists } from '../utils/fileUtils';
 
 export const getAllProducts = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { page, limit, category, minPrice, maxPrice, inStock, sort, search } = req.query;
+    const { page, limit, category, minPrice, maxPrice, inStock, sort, search, isFeatured } = req.query;
+    const { categoryId } = req.params; // For category route
     
     const filter: any = {};
     
     // Filtering
-    if (category) filter.categoryId = category;
+    if (category || categoryId) filter.categoryId = category || categoryId;
     if (minPrice || maxPrice) {
       filter.price = {};
       if (minPrice) filter.price.$gte = Number(minPrice);
       if (maxPrice) filter.price.$lte = Number(maxPrice);
     }
     if (inStock !== undefined) filter.inStock = inStock === 'true';
+    if (isFeatured !== undefined) filter.isFeatured = isFeatured === 'true';
     if (search) filter.$text = { $search: search as string };
     
     const { page: pageNum, limit: limitNum, skip } = parsePagination({ 
@@ -61,7 +63,7 @@ export const getProductById = async (req: AuthRequest, res: Response): Promise<v
 
 export const createProduct = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { name, price, description, categoryId, inStock, quantity } = req.body;
+    const { name, price, description, categoryId, inStock, quantity, isFeatured } = req.body;
 
     if (!name || price === undefined || !categoryId || inStock === undefined || quantity === undefined) {
       cleanupUploadedFiles(req.files as Express.Multer.File[]);
@@ -93,7 +95,8 @@ export const createProduct = async (req: AuthRequest, res: Response): Promise<vo
       inStock,
       quantity,
       vendorId: req.user!.id,
-      images
+      images,
+      isFeatured: isFeatured === 'true' || isFeatured === true
     });
 
     res.status(201).json({ product });
@@ -130,7 +133,7 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
-    const { name, price, description, categoryId, inStock, quantity, deleteImages } = req.body;
+    const { name, price, description, categoryId, inStock, quantity, deleteImages, isFeatured } = req.body;
     const updateData: any = {};
 
     if (name) updateData.name = name;
@@ -153,6 +156,7 @@ export const updateProduct = async (req: AuthRequest, res: Response): Promise<vo
     }
     if (inStock !== undefined) updateData.inStock = inStock;
     if (quantity !== undefined) updateData.quantity = quantity;
+    if (isFeatured !== undefined) updateData.isFeatured = isFeatured === 'true' || isFeatured === true;
 
     // Handle new images
     if (req.files && Array.isArray(req.files) && req.files.length > 0) {
